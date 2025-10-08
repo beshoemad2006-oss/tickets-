@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>تذكرة — Forward</title>
+  <style>
+    :root{--accent:#6fb3c8;--bg:#ffffff;--muted:#4b5563}
+    body{font-family: "Helvetica Neue", Tahoma, Arial, sans-serif;background:linear-gradient(180deg,#f8fafc 0%, #eef8fb 100%);color:#0f1724;margin:0;padding:24px;}
+    .container{max-width:760px;margin:20px auto}
+    .header{display:flex;align-items:center;gap:16px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#bdeedd);display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{margin:0;font-size:20px}
+    .meta{color:var(--muted);font-size:14px}
+    .card{background:#ffffff;border-radius:14px;padding:20px;margin-top:18px;box-shadow:0 6px 18px rgba(15,23,36,0.06)}
+    .ticket-row{display:flex;gap:18px;align-items:center}
+    .qr{width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(15,23,36,0.04)}
+    .info{flex:1;text-align:right}
+    .info h2{margin:0 0 6px 0;font-size:18px}
+    .info p{margin:6px 0;color:var(--muted);font-size:16px}
+    .small{font-size:13px;color:var(--muted)}
+    footer{color:var(--muted);font-size:13px;margin-top:12px}
+    @media(max-width:600px){.ticket-row{flex-direction:column}.qr{width:180px;height:180px}}
+    /* ticket visual */
+    .ticket-visual{max-width:520px;margin:18px auto;padding:18px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f1fcff);border:1px solid rgba(15,23,36,0.03);text-align:center}
+    .event-title{font-size:22px;font-weight:700;margin-bottom:8px;color:#0b5560}
+    .person-name{font-size:20px;margin:12px 0;font-weight:700}
+    .event-meta{color:var(--muted);font-size:14px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">F</div>
+      <div>
+        <h1>Forward — تذكرتك</h1>
+        <div class="meta">الأحد 12 أكتوبر • كنيسة مارمينا فم الخليج</div>
+      </div>
+    </div>
+
+    <div class="card" id="ticket-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <div class="small">ابحث عن تذكرتك بالـ ID أو افتح الرابط مباشرة</div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <input id="input-id" class="search" placeholder="مثال: 006" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06);">
+            <button id="btn-load" style="background:var(--accent);border:0;padding:8px 12px;border-radius:8px;color:#fff;font-weight:700;cursor:pointer">عرض التذكرة</button>
+          </div>
+        </div>
+        <div class="small">رابط مباشر للتذكرة: <span id="direct-link" style="color:#0b5560;font-weight:700"></span></div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid rgba(15,23,36,0.04);margin:14px 0">
+
+      <div id="content-area">
+        <div class="ticket-row">
+          <div class="qr" id="qr-wrap"><img id="qr-img" src="" alt="QR" style="width:100%;height:100%"></div>
+          <div class="info">
+            <h2 id="ticket-title">تذكرة: Forward</h2>
+            <div class="ticket-visual" id="ticket-visual">
+              <div class="event-title">Forward</div>
+              <div class="person-name" id="person-name">-</div>
+              <div class="event-meta">الأحد 12 أكتوبر — كنيسة مارمينا فم الخليج</div>
+            </div>
+            <p id="ticket-id" class="small">رقم التذكرة: -</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="notfound" class="notfound" style="display:none; color:#b91c1c;background:rgba(249,115,22,0.04);padding:12px;border-radius:8px;margin-top:12px">لا توجد تذكرة بهذا الرقم. يمكنك إضافة التذكرة يدوياً أو التأكد من رقم الـ ID.</div>
+
+      <footer>نموذج موقع تذاكر — عدّل ملف <code>tickets</code> في الكود لإضافة أو تعديل التذاكر.</footer>
+    </div>
+  </div>
+
+  <script>
+    // بيانات التذاكر (عدل هنا بسهولة)
+    const tickets = {
+      "001": {id:'001', name:'فيلو ريمون'},
+      "002": {id:'002', name:'اساف اسامه'},
+      "003": {id:'003', name:'بيتر معوض'},
+      "004": {id:'004', name:'توني سمعان'},
+      "005": {id:'005', name:'فادي ايمن'},
+      "006": {id:'006', name:'بيشوي عماد بشير'}
+    };
+
+    const baseUrl = location.href.split('?')[0];
+
+    function makeDirectLink(id){
+      return baseUrl + '?id=' + encodeURIComponent(id);
+    }
+
+    function setQR(text){
+      const url = 'https://chart.googleapis.com/chart?chs=300x300&cht=qr&chl=' + encodeURIComponent(text);
+      document.getElementById('qr-img').src = url;
+    }
+
+    function showTicket(data){
+      document.getElementById('person-name').textContent = (data.name || '-');
+      document.getElementById('ticket-id').textContent = 'رقم التذكرة: ' + (data.id || '-');
+      document.getElementById('ticket-title').textContent = 'تذكرة: Forward';
+      document.getElementById('notfound').style.display = 'none';
+      document.getElementById('direct-link').textContent = makeDirectLink(data.id);
+      const qrText = makeDirectLink(data.id);
+      setQR(qrText);
+    }
+
+    function showNotFound(id){
+      document.getElementById('notfound').style.display = 'block';
+      document.getElementById('direct-link').textContent = makeDirectLink(id);
+      setQR(makeDirectLink(id));
+      document.getElementById('person-name').textContent = '-';
+      document.getElementById('ticket-id').textContent = 'رقم التذكرة: ' + id;
+    }
+
+    function getQueryParam(){
+      const q = new URLSearchParams(location.search);
+      return q.get('id');
+    }
+
+    document.getElementById('btn-load').addEventListener('click', ()=>{
+      const id = document.getElementById('input-id').value.trim();
+      if(!id) return alert('اكتب رقم التذكرة');
+      const t = tickets[id];
+      if(t) showTicket(t); else showNotFound(id);
+    });
+
+    const initial = getQueryParam();
+    if(initial){
+      document.getElementById('input-id').value = initial;
+      const t = tickets[initial];
+      if(t) showTicket(t); else showNotFound(initial);
+    } else {
+      showTicket(tickets['006']);
+    }
+  </script>
+</body>
+</html>
